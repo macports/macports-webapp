@@ -140,6 +140,9 @@ class Port(models.Model):
                 port_object.active = True
                 port_object.save()
 
+                if not port_created and old_object['version'] != version:
+                    LiveCheck.objects.filter(port=port_object).delete()
+
                 # This function also updates the version_update_at field if the the version
                 # has changed.
                 notification_verb = generate_notifications_verb(old_object, port_object)

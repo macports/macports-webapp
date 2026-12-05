@@ -1,7 +1,7 @@
 from django.test import TransactionTestCase, Client, RequestFactory
 from django.urls import reverse
 
-from port.models import Port, Dependency
+from port.models import Port, Dependency, LiveCheck
 from port.views import port_landing
 from tests import setup
 
@@ -111,6 +111,20 @@ class TestPortsQueryAndUpdate(TransactionTestCase):
 
     def setUp(self):
         setup.setup_test_data()
+
+    def test_livecheck_is_cleared_only_when_port_version_changes(self):
+        port = Port.objects.get(name='port-A1')
+        check = LiveCheck.objects.create(port=port, has_updates=True)
+        portinfo = {'name': port.name, 'portdir': port.portdir, 'version': port.version}
+
+        Port.add_or_update([portinfo])
+        self.assertTrue(LiveCheck.objects.filter(pk=check.pk).exists())
+
+        portinfo['version'] = '2.0.0'
+        Port.add_or_update([portinfo])
+        port.refresh_from_db()
+        self.assertEqual(port.version, '2.0.0')
+        self.assertFalse(LiveCheck.objects.filter(port=port).exists())
 
     def test_deleted(self):
         # mark_deleted function expects everything to be in lower case
